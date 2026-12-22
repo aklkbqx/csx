@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.task-brain/
+.DS_Store
+.env*
+auth.json
+registry.json
+/AGENTS.md
