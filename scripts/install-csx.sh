@@ -28,8 +28,8 @@ if [ -e "$bin/csx" ] || [ -L "$bin/csx" ]; then
         *) echo "Refusing to overwrite unrelated $bin/csx" >&2; exit 1 ;;
     esac
 fi
-revision=$(git rev-parse --short=12 HEAD)
-base=$(mktemp -d "$releases/$revision.XXXXXX")
+version=$(python3 -c 'from console import __version__; print(__version__)')
+base=$(mktemp -d "$releases/$version.XXXXXX")
 mkdir -p "$base/console"
 install -m 755 csx "$base/"
 install -m 644 console/*.py "$base/console/"
@@ -37,4 +37,4 @@ install -m 644 README.md "$base/"
 "$base/csx" --demo </dev/null >/dev/null
 ln -s "$base/csx" "$bin/.csx-$$"
 mv -fh "$bin/.csx-$$" "$bin/csx"
-echo "Installed $bin/csx -> $base/csx"
+echo "Installed CSX $version: $bin/csx -> $base/csx"

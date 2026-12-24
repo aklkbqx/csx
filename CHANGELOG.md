@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0 - 2026-12-25
+
+First tagged release of CSX, a Codex account switcher for macOS.
+
+### Highlights
+
+- Compare the 5-hour and 7-day quota left on every Codex account, with reset times.
+- Saved quota appears immediately and refreshes by itself when CSX opens. There is no need to reload first.
+- Redesigned terminal interface with search, sorting, account tools and a view of active sessions.
+- Four ways to switch: apply to the shared daemon, save for the next launch, open a separate CLI, or wait until idle.
+- CSX checks for active tasks before restarting the daemon and asks before interrupting them.
+- `csx --demo` lets you try the interface with sample accounts.
+- `csx --version` prints the installed version.
+
+### Requirements
+
+macOS, Python 3.11 or later, Git, npm and the Codex CLI.

@@ -32,7 +32,7 @@ class SnapshotTests(unittest.TestCase):
         rows, status = cli.sample()
         for width in (77, 87, 110):
             page = view.render(rows * 8, 26, width, 16, status, False, True)
-            self.assertIn("│  Research", page)
+            self.assertIn("╭─ Research ", page)
             self.assertIn("96%", page)
             self.assertLessEqual(len(page.splitlines()), 16)
             self.assertLess(max(map(len, page.splitlines())), width)

@@ -8,8 +8,8 @@ from pathlib import Path
 from .runtime import busy_turns as get_active_codex_sessions
 from .runtime import daemon_report as get_daemon_info
 from .runtime import helper
+from .style import clean
 from .terminal import menu
-from .view import clean
 
 MESSAGES = {
     "running": "Saved. The shared daemon may still use the previous profile.",

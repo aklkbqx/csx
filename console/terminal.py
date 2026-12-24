@@ -7,10 +7,23 @@ import sys
 import termios
 import tty
 
-from .view import FOCUS, INK, fit
+from .style import INK, box, fit, header, highlight, keys, painter
 
 
-def keypress():
+def draw(frame):
+    """Repaint in place. Clearing the whole screen first would flicker."""
+    body = frame.replace("\n", "\033[K\n")
+    print(f"\033[?2026h\033[H{body}\033[K\033[J\033[?2026l", end="", flush=True)
+
+
+def keypress(tick=False):
+    """Read one key, or report "resize", or "tick" while work is in progress."""
+    size = shutil.get_terminal_size()
+    while not select.select([sys.stdin], [], [], 0.1 if tick else 0.25)[0]:
+        if tick:
+            return "tick"
+        if shutil.get_terminal_size() != size:
+            return "resize"
     char = os.read(sys.stdin.fileno(), 1).decode("latin1")
     if char == "\x1b":
         seq = ""
@@ -32,30 +45,29 @@ def keypress():
 
 def select_item(title, items, notes=()):
     pos = 0
-    color = "NO_COLOR" not in os.environ and os.getenv("TERM") != "dumb"
+    paint = painter("NO_COLOR" not in os.environ and os.getenv("TERM") != "dumb")
     while True:
         width, height = shutil.get_terminal_size()
         width = min(84, width - 1)
-
-        def line(text, tone="", width=width):
-            label = fit("  " + text, width).rstrip()
-            return f"\033[{tone}m{label}\033[0m" if color and tone else label
-
         small = width < 32 or height < len(items) + 5
         if small:
             lines = ["Enlarge terminal · Esc back"[: max(1, width)]]
         else:
-            lines = [line(title, INK)]
+            lines = [header(title, "", width, paint)]
             lines.extend(
-                line(note) for note in notes[: max(0, height - len(items) - 5)]
+                fit("  " + note, width).rstrip()
+                for note in notes[: max(0, height - len(items) - 5)]
             )
-            lines.append("")
-            lines.extend(
-                line(("› " if i == pos else "  ") + name, FOCUS if i == pos else "")
-                for i, (_, name) in enumerate(items)
+            body = []
+            for i, (_, name) in enumerate(items):
+                marker = paint(" › " if i == pos else "   ", INK)
+                line = marker + fit(name, width - 5)
+                body.append(highlight(line, paint) if i == pos else line)
+            lines.extend(box("Choose", body, width, paint))
+            lines.append(
+                keys([("↑↓", "Move"), ("↵", "Choose"), ("←", "Back")], width, paint)
             )
-            lines.extend(["", line("↑↓ Move   ↵ Choose   ← Back", INK)])
-        print("\033[H\033[2J" + "\n".join(lines), end="", flush=True)
+        draw("\n".join(lines))
         key = keypress()
         if not key or key in ("escape", "left", "q", "\x04"):
             return None

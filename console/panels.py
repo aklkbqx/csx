@@ -1,18 +1,19 @@
 from collections import Counter
 from pathlib import Path
 
-from .view import DIM, GOOD, INK, WARN, clean, fit
+from .style import DIM, GOOD, INK, WARN, box, clean, fit, header, keys, painter
 
 HELP = [
     ("↑ ↓ / j k", "Move selection"),
-    ("Enter", "Choose switch mode"),
+    ("Enter", "Choose how to switch"),
     ("n", "Save without restart"),
     ("w", "Wait before switching"),
-    ("o", "Switch + open separate CLI"),
-    ("s", "Sort by 5h / 7d / default"),
-    ("/", "Find account · Esc clears"),
-    ("r", "Refresh snapshot"),
-    ("Tab", "Accounts / sessions"),
+    ("o", "Switch and open a separate CLI"),
+    ("s", "Sort by 5h, 7d or saved order"),
+    ("/", "Find an account · Esc clears"),
+    ("r", "Refresh quota now"),
+    ("→", "Open account tools"),
+    ("Tab", "Show active sessions"),
     ("q", "Quit"),
 ]
 
@@ -37,35 +38,48 @@ def projects(rows):
 
 
 def panel(page, data, width, height, offset, color, demo):
-    def ink(text, code):
-        return f"\033[{code}m{text}\033[0m" if color else text
-
+    paint = painter(color)
     w = min(110, max(1, width - 1))
     if w < 38 or height < 11:
         return "Resize to 39 × 11 or larger."[:w], 0
-    bar = ink("─" * w, DIM)
-    title = "  CSX   ◆   " + page.upper() + ("  ·  demo" if demo else "")
-    lines = [ink(title, INK), bar]
+    inner = w - 2
+    top = []
     if page == "help":
+        title = "Keyboard shortcuts"
         body = [
-            ink(fit("  " + key, 12), INK) + fit(label, w - 12) for key, label in HELP
+            paint(fit("  " + key, 13), INK) + fit(label, inner - 13)
+            for key, label in HELP
         ]
     else:
+        title = "Active sessions"
         rows, warning = data
-        size = w - 23
-        lines.append(ink("  " + fit("PROJECT", size) + "   WORK  REVIEW OTHER", DIM))
+        size = inner - 26
+        top = [paint("  " + fit("PROJECT", size) + "   WORK  REVIEW  OTHER", DIM)]
         body = [
             "  "
             + fit(name, size)
-            + ink(f"{work:7}", GOOD)
-            + ink(f"{review:8}", WARN)
-            + f"{other:6}"
+            + paint(f"{work:7}", GOOD if work else DIM)
+            + paint(f"{review:8}", WARN if review else DIM)
+            + paint(f"{other:7}", DIM)
             for name, work, review, other in projects(rows)
         ]
         if warning or not rows:
-            body = [fit("  " + (warning or "All clear · No active turns"), w)]
-    capacity = height - len(lines) - 3
+            top = []
+            body = [fit("  " + (warning or "All clear · No active turns"), inner)]
+    capacity = height - len(top) - 4
     offset = max(0, min(offset, len(body) - capacity))
-    lines.extend(body[offset : offset + capacity])
-    lines.extend([bar, ink(fit("  ↑↓ Scroll   Esc Back   q Quit", w).rstrip(), INK)])
+    shown = body[offset : offset + capacity]
+    note = (
+        f"{offset + 1}-{offset + len(shown)}/{len(body)}"
+        if len(body) > capacity
+        else ""
+    )
+    hints = [("↑↓", "Scroll"), ("esc", "Back"), ("q", "Quit")]
+    if page == "sessions":
+        hints.insert(1, ("r", "Refresh"))
+    lines = [
+        header("Sandbox" if demo else "Accounts", "", w, paint),
+        *box(title, top + shown, w, paint, note),
+        keys(hints, w, paint),
+    ]
     return "\n".join(lines), offset

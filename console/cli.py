@@ -4,14 +4,15 @@ import subprocess
 import sys
 import time
 
-from . import diagnostics, engine, legacy, picker, sessions, view
+from . import __version__, diagnostics, engine, legacy, picker, sessions, view
 
 
-def sample():
+def sample(fresh=False):
+    """Fixture profiles. A refresh reveals that the default is running low."""
     rows = []
     for num, (alias, plan, short, week) in enumerate(
         [
-            ("Studio", "business", 84, 62),
+            ("Studio", "business", *((18, 51) if fresh else (84, 62))),
             ("Personal", "plus", 32, 77),
             ("Research", "pro", 96, 91),
             ("Archive", "free", None, 9),
@@ -47,59 +48,86 @@ def snapshot(offline, backend):
     daemon = view.clean(sessions.get_daemon_info().get("status"))
     busy = "Sessions unknown" if warning else f"{len(active)} busy"
     mode = (
-        "Cache"
-        if backend is legacy
-        else "Local"
+        "Local"
         if offline
-        else "API"
-        if rows and all((r.get("usage") or {}).get("source") == "api" for r in rows)
+        else "Live"
+        if backend is legacy
+        or rows
+        and all((r.get("usage") or {}).get("source") == "api" for r in rows)
         else "Mixed / cached"
     )
     return rows, f"Daemon {daemon}  ·  {busy}  ·  {mode}"
 
 
 def parse_args(argv):
-    parser = argparse.ArgumentParser(prog="csx", description="Codex account console")
-    parser.add_argument(
-        "query", nargs="*", help="Account selector, '-' for previous, or login"
+    parser = argparse.ArgumentParser(
+        prog="csx",
+        description="Switch Codex accounts and compare remaining quota.",
+        epilog="Run csx without arguments to open the account picker.",
     )
+    parser.add_argument(
+        "query",
+        nargs="*",
+        help="account to switch to, '-' for the previous one, or login",
+    )
+    parser.add_argument("--version", action="version", version=f"csx {__version__}")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "-s", "--status", action="store_true", help="Print accounts and quota"
+        "-s",
+        "--status",
+        action="store_true",
+        help="print accounts and quota, then exit",
     )
     mode.add_argument(
-        "-r", "--restart", action="store_true", help="Restart the running daemon only"
+        "-r",
+        "--restart",
+        action="store_true",
+        help="restart the shared daemon without switching",
     )
     mode.add_argument(
-        "--demo", action="store_true", help="Explore fixture profiles offline"
+        "--demo", action="store_true", help="try the interface with sample accounts"
     )
     mode.add_argument(
-        "--doctor", action="store_true", help="Check registry and daemon compatibility"
+        "--doctor",
+        action="store_true",
+        help="check the installation, registry and daemon",
     )
     mode.add_argument(
-        "--open", action="store_true", help="Switch then run codex --no-daemon"
+        "--open", action="store_true", help="switch, then open a separate Codex CLI"
     )
     parser.add_argument(
-        "-n", "--no-restart", action="store_true", help="Allow in-place reload only"
+        "-n",
+        "--no-restart",
+        action="store_true",
+        help="save the account and never restart the daemon",
     )
     parser.add_argument(
         "-d",
         "--dry-run",
         action="store_true",
-        help="Explain without opening the registry",
+        help="describe the action without doing it",
     )
     parser.add_argument(
-        "-f", "--force", action="store_true", help="Allow restart during active turns"
+        "-f",
+        "--force",
+        action="store_true",
+        help="restart even if active turns are interrupted",
     )
     parser.add_argument(
-        "--no-api", action="store_true", help="Use local quota snapshots"
+        "--no-api", action="store_true", help="show saved quota without going online"
     )
-    parser.add_argument("--device-auth", action="store_true", help="Use with login")
     parser.add_argument(
-        "--migrate", action="store_true", help="Allow registry upgrade with -s --no-api"
+        "--device-auth",
+        action="store_true",
+        help="sign in with a device code (login only)",
+    )
+    parser.add_argument(
+        "--migrate",
+        action="store_true",
+        help="upgrade the registry (requires -s --no-api)",
     )
     mode.add_argument(
-        "--wait", action="store_true", help="Wait until Codex is idle before switching"
+        "--wait", action="store_true", help="wait until Codex is idle, then switch"
     )
     args = parser.parse_args(argv)
     if args.wait and (args.force or args.no_restart or args.query == ["login"]):
@@ -172,17 +200,17 @@ def run(argv):
         )
     by_key = not query
     if by_key:
+        interactive = not args.status and sys.stdin.isatty() and sys.stdout.isatty()
 
         def load(refresh):
             if args.demo:
-                return sample()
-            offline = args.no_api or (
-                backend is legacy and not refresh and not args.status
-            )
-            return snapshot(offline, backend)
+                if refresh and interactive:
+                    time.sleep(1.4)
+                return sample(refresh)
+            return snapshot(args.no_api or not refresh, backend)
 
-        if args.status or not (sys.stdin.isatty() and sys.stdout.isatty()):
-            rows, status = load(False)
+        if not interactive:
+            rows, status = load(True)
             print(
                 view.render(
                     rows,
@@ -208,7 +236,13 @@ def run(argv):
             ),
             None,
         )
-        selected = picker.choose(load, args.demo, picker.colors(), preset)
+        selected = picker.choose(
+            load,
+            args.demo,
+            picker.colors(),
+            preset,
+            live=not args.no_api,
+        )
         if not selected:
             return 0
         row, mode = selected

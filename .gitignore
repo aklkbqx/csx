@@ -7,3 +7,16 @@ __pycache__/
 auth.json
 registry.json
 /AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/GROK.md
+/.claude/
+/.codex/
+/.cursor/
+/.gemini/
+/.serena/
+/graft/
+/site/
+/.fleet.json
+/deploy.yaml
+/.github/

@@ -40,7 +40,7 @@ def inspect():
     active, warning = sessions.get_active_codex_sessions()
     version = engine.registry_version()
     ready = os.access(COMPAT if version == 3 else engine.ENGINE, os.X_OK)
-    print("  csx / doctor")
+    print("  ◆ CSX  Doctor\n")
     print("  Provider   ", "ready" if ready else "install required")
     print("  Registry   ", version or "new")
     print(

@@ -1,13 +1,33 @@
 import os
 import shutil
+import subprocess
 import sys
 import termios
+import threading
+import time
 import tty
 
 from . import modes, navigation, panels, sessions
 from .engine import EngineError
-from .terminal import keypress, menu
+from .terminal import draw, keypress, menu
 from .view import render
+
+SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+
+class Refresh(threading.Thread):
+    """Fetch live quota while the cached list stays usable."""
+
+    def __init__(self, load):
+        super().__init__(daemon=True)
+        self.load, self.result = load, None
+        self.start()
+
+    def run(self):
+        try:
+            self.result = self.load(True)
+        except (EngineError, OSError, subprocess.SubprocessError, ValueError, KeyError):
+            self.result = None
 
 
 def panel_loop(page, demo, color):
@@ -28,7 +48,7 @@ def panel_loop(page, demo, color):
         frame, offset = panels.panel(
             page, data, *shutil.get_terminal_size(), offset, color, demo
         )
-        print("\033[H\033[2J" + frame, end="", flush=True)
+        draw(frame)
         key = keypress()
         if not key or key in ("q", "\x04"):
             return False
@@ -40,19 +60,57 @@ def panel_loop(page, demo, color):
             data = sessions.get_active_codex_sessions()
 
 
-def interact(load, demo, color, preset):
-    search, order, pos = None, 0, 0
+def relocate(accounts, search, order, previous):
+    """Follow the same account after its quota or position changes."""
+    rows = navigation.visible(accounts, search, order)
+    pos = navigation.locate(rows, previous)
+    if pos is None and search is not None:
+        search = None
+        rows = navigation.visible(accounts, search, order)
+        pos = navigation.locate(rows, previous)
+    if pos is None:
+        raise EngineError("Profile disappeared. Reopen the picker.")
+    return rows, pos, search
+
+
+def interact(load, demo, color, preset, live):
+    search, order = None, 0
     accounts, status = load(False)
     rows = navigation.visible(accounts, search, order)
     pos = navigation.locate(rows, None)
+    note = "" if demo else "Cached quota"
+    job = Refresh(load) if live else None
     while True:
+        if job and not job.is_alive():
+            if job.result:
+                previous = navigation.key(rows[pos]) if rows else None
+                accounts, status = job.result
+                rows, pos, search = relocate(accounts, search, order, previous)
+                note = time.strftime("Updated %H:%M")
+            else:
+                note = "Refresh failed · cached"
+            job = None
+        if job:
+            note = SPINNER[int(time.monotonic() * 10) % len(SPINNER)] + " Updating"
         width, height = shutil.get_terminal_size()
         suffix = {0: "", 300: "  ·  5h ↓", 10080: "  ·  7d ↓"}[order]
-        frame = render(
-            rows, pos, width, height, status + suffix, color, demo, search, preset
+        draw(
+            render(
+                rows,
+                pos,
+                width,
+                height,
+                status + suffix,
+                color,
+                demo,
+                search,
+                preset,
+                note,
+            )
         )
-        print("\033[H\033[2J" + frame, end="", flush=True)
-        key = keypress()
+        key = keypress(tick=job is not None)
+        if key in ("tick", "resize"):
+            continue
         if key == "right" and search is None:
             key = menu(
                 "Account tools",
@@ -85,20 +143,15 @@ def interact(load, demo, color, preset):
                 return None
         elif key == "/":
             search, pos = "", 0
+        elif key == "r" and live:
+            job = job or Refresh(load)
         elif key in ("r", "s"):
             previous = navigation.key(rows[pos]) if rows else None
             if key == "s":
                 order = {0: 300, 300: 10080, 10080: 0}[order]
             else:
-                print("\033[H\033[2J  csx / Refreshing…", end="", flush=True)
-                try:
-                    accounts, status = load(True)
-                except EngineError:
-                    status = "Refresh failed · showing last snapshot"
-            rows = navigation.visible(accounts, search, order)
-            pos = navigation.locate(rows, previous)
-            if pos is None:
-                raise EngineError("Profile disappeared. Reopen the picker.")
+                accounts, status = load(True)
+            rows, pos, search = relocate(accounts, search, order, previous)
         elif key in ("up", "down", "j", "k") and rows:
             pos = (pos + (1 if key in ("down", "j") else -1)) % len(rows)
         elif (
@@ -114,16 +167,21 @@ def interact(load, demo, color, preset):
             if mode == "quit":
                 return None
             if mode:
+                if job:
+                    # Both the refresh and the switch write the registry.
+                    draw("  ◆ CSX  Finishing quota update…")
+                    job.join()
                 return rows[pos], mode
 
 
-def choose(load, demo, color, preset=None):
+def choose(load, demo, color, preset=None, live=False):
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     try:
         tty.setcbreak(fd)
-        print("\033[?1049h\033[?25l  csx / Loading…", end="", flush=True)
-        return interact(load, demo, color, preset)
+        print("\033[?1049h\033[?25l", end="")
+        draw("  ◆ CSX  Loading…")
+        return interact(load, demo, color, preset, live)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
         print("\033[?25h\033[?1049l", end="", flush=True)
