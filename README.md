@@ -6,7 +6,7 @@
 
 **Switch between multiple Codex CLI accounts from your terminal, and see the 5-hour and weekly quota left on each one.**
 
-[Watch the tour (28 s)](media/tour.mp4) · [Install](#install) · [Keys](#keys) · [Switching](#switch-codex-accounts) · [Commands](#commands) · [FAQ](#faq) · [Releases](https://github.com/aklkbqx/csx/releases)
+[Watch the tour (28 s)](media/tour.mp4) · [Install](#install) · [Keys](#keys) · [Switching](#switch-codex-accounts) · [Commands](#commands) · [FAQ](#faq) · [Website](https://csx.aklkbqx.com)
 
 </div>
 
@@ -20,21 +20,29 @@ The images and video use the built-in sandbox and its sample accounts.
 
 ## Install
 
-You need macOS, Python 3.11 or later, Git, npm and the [Codex CLI](https://github.com/openai/codex). Make sure `~/.local/bin` is in your `PATH`.
+You need macOS and the [Codex CLI](https://github.com/openai/codex). With [Homebrew](https://brew.sh):
 
 ```sh
-git clone https://github.com/aklkbqx/csx.git
-cd csx
-./csx --demo               # optional: try it with sample accounts
-./scripts/install-csx.sh
+brew install aklkbqx/tap/csx
+csx --demo                 # optional: try it with sample accounts
 csx --doctor               # check the setup
 ```
 
 Add each account with `csx login`, then run `csx`.
 
-**Update:** run `git pull`, then `./scripts/install-csx.sh` again.
+**Update:** `brew upgrade csx`. **Uninstall:** `brew uninstall csx`. Your accounts are stored separately and stay in place.
 
-**Uninstall:** delete `~/.local/bin/csx` and `~/.local/share/csx`. Your accounts are stored separately and stay in place.
+### Install from source
+
+This needs Python 3.11 or later, Git and npm, and `~/.local/bin` in your `PATH`.
+
+```sh
+git clone https://github.com/aklkbqx/csx.git
+cd csx
+./scripts/install-csx.sh
+```
+
+To update, run `git pull` and the installer again. To uninstall, delete `~/.local/bin/csx` and `~/.local/share/csx`. If you move to Homebrew, uninstall this copy first so that it does not run instead.
 
 ## Keys
 
@@ -50,7 +58,7 @@ Add each account with `csx login`, then run `csx`.
 | **?** | Show all shortcuts |
 | **←** or **q** | Go back or quit |
 
-**●** marks the account saved as your default. **5H** and **7D** show the percentage *remaining*, and a dash means no data is available. The header shows when quota was last updated, or tells you that a refresh failed and the saved values are still on screen.
+**●** marks the account saved as your default. **5H** and **7D** show the percentage *remaining*, and a dash means there is no figure for that window. Some plans, such as Pro, have only a weekly limit, so **5H** shows a dash for them. The header shows when quota was last updated, or tells you that a refresh failed and the saved values are still on screen.
 
 ## Switch Codex accounts
 
@@ -99,7 +107,7 @@ Start with `csx --doctor`.
 
 | Problem | What to do |
 | --- | --- |
-| `csx: command not found` | Add `~/.local/bin` to your `PATH`, then open a new terminal. |
+| `csx: command not found` | If you installed from source, add `~/.local/bin` to your `PATH`, then open a new terminal. |
 | **Refresh failed · cached** | Check your connection and press **r**. The quota shown is the last saved copy. |
 | Codex still uses the old account | Close and reopen that session, or run `csx -r` when no tasks are running. |
 | **Wait until idle** is missing | CSX cannot detect sessions on this Mac. See [session detection](docs/accounts.md#session-detection). |
@@ -107,11 +115,15 @@ Start with `csx --doctor`.
 
 ## FAQ
 
-**How do I use multiple Codex accounts on one Mac?** Run `csx login` once for each account. After that, `csx` lists them all and switches between them without signing in again.
+**How do I use multiple Codex accounts on one Mac?** Run `csx login` once for each account. After that, `csx` lists them all and switches between them without signing in again. The guide to [multiple Codex accounts](https://csx.aklkbqx.com/guides/multiple-codex-accounts/) also covers separate Codex folders.
 
-**How do I check my Codex usage limits?** Run `csx` for the interactive view or `csx -s` to print every account. Both show the quota left in the 5-hour and weekly windows.
+**How do I check my Codex usage limits?** Run `csx` for the interactive view or `csx -s` to print every account. Both show the quota left in the 5-hour and weekly windows. See [which limits apply to each plan](https://csx.aklkbqx.com/guides/codex-usage-limits/).
 
 **Can I switch while Codex is working?** Yes. Choose **Open separate CLI** to use the new account beside running tasks, or **Save without restart** to use it at your next launch.
+
+**Should I run `codex logout` before switching?** No. Logging out asks OpenAI to cancel that login, so the saved copy may stop working. Switch in CSX instead.
+
+**How is CSX different from codex-auth?** codex-auth signs in and stores the accounts, and CSX adds the picker and the switching options. See [CSX vs codex-auth](https://csx.aklkbqx.com/guides/csx-vs-codex-auth/) or [compare other tools](https://csx.aklkbqx.com/guides/codex-account-switchers/).
 
 **Does CSX rotate accounts automatically?** No. It switches only when you choose an account.
 

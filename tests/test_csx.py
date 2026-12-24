@@ -1,5 +1,6 @@
 import base64
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -74,6 +75,27 @@ class ConsoleTests(unittest.TestCase):
             self.assertNotIn("\x1b", frame)
         self.assertEqual(view.window(rows[-1], 300), {})
         self.assertNotIn("private", view.identity({"email": "private@example.org"}))
+
+    def test_weekly_only_plan(self):
+        week = {"window_minutes": 10080, "used_percent": 40}
+        row = {"number": 1, "alias": "Solo", "plan": "pro", "usage": {"primary": week}}
+        self.assertEqual(view.window(row, 300), {})
+        self.assertEqual(view.window(row, 10080), week)
+        line = view.table([row], 0, 80, 1, lambda text, _: text)[-1]
+        self.assertRegex(line, r"—.*60%")
+
+    def test_bundled_providers_come_first(self):
+        code = "from console import providers; print(providers.ROOT)"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            shutil.copytree("console", root / "console")
+            env = {"HOME": str(root)}
+            for expected in (root / ".local/share/csx/providers", root / "providers"):
+                found = subprocess.check_output(
+                    [sys.executable, "-c", code], cwd=root, env=env, text=True
+                )
+                self.assertEqual(found.strip(), str(expected))
+                (root / "providers").mkdir(exist_ok=True)
 
     @patch("console.sessions.restart_daemon")
     @patch("console.sessions.get_daemon_info", return_value={"status": "running"})

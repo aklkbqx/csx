@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 - 2026-12-25
+
+- Install with Homebrew: `brew install aklkbqx/tap/csx`. Installing from source still works.
+- The sample accounts in `csx --demo` now match the limits of real plans.
+- The documentation covers plans with a weekly limit only, keychain storage and what `codex logout` does to a saved account.
+
 ## 1.0.0 - 2026-12-25
 
 First tagged release of CSX, a Codex account switcher for macOS.

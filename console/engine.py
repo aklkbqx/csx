@@ -22,7 +22,7 @@ def request(command, *args):
             stdin=subprocess.DEVNULL,
         )
     except FileNotFoundError:
-        raise EngineError("Missing account provider. Run scripts/install-csx.sh.")
+        raise EngineError("Missing account provider. Reinstall CSX.")
     except (OSError, subprocess.TimeoutExpired):
         raise EngineError(
             "Engine unavailable or timed out. Check status before retrying."

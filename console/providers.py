@@ -3,7 +3,8 @@
 import platform
 from pathlib import Path
 
-ROOT = Path.home() / ".local/share/csx/providers"
+BUNDLED = Path(__file__).resolve().parent.parent / "providers"
+ROOT = BUNDLED if BUNDLED.is_dir() else Path.home() / ".local/share/csx/providers"
 ARCH = {"arm64": "arm64", "x86_64": "x64"}.get(platform.machine(), "unsupported")
 
 

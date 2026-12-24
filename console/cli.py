@@ -14,7 +14,7 @@ def sample(fresh=False):
         [
             ("Studio", "business", *((18, 51) if fresh else (84, 62))),
             ("Personal", "plus", 32, 77),
-            ("Research", "pro", 96, 91),
+            ("Research", "business", 96, 91),
             ("Archive", "free", None, 9),
         ],
         1,
