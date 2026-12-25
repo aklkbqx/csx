@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 - 2026-12-25
+
+- CSX installed from source no longer crashes when `python3` is older than 3.11. It uses a newer installed Python, or says what to install.
+- The main screen shows the CSX version and credits.
+- The README is shorter and opens with an animated tour. Full keys, commands, troubleshooting and source install are in `docs/`.
+
 ## 1.0.1 - 2026-12-25
 
 - Install with Homebrew: `brew install aklkbqx/tap/csx`. Installing from source still works.

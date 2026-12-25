@@ -5,6 +5,7 @@ import time
 from datetime import datetime
 
 from .style import (
+    ANSI,
     DIM,
     GOOD,
     INK,
@@ -17,6 +18,7 @@ from .style import (
     header,
     highlight,
     keys,
+    pad,
     painter,
 )
 
@@ -28,6 +30,7 @@ PRESETS = {
 }
 LIMITS = ((300, "5-hour"), (10080, "Weekly"))
 SIDE = 35
+CREDITS = ("by aklkbqx · uses codex-auth", "by aklkbqx")
 
 
 def identity(row):
@@ -153,6 +156,13 @@ def brief(row, width, paint):
     return [paint(fit(line, width).rstrip(), DIM) for line in lines]
 
 
+def credit(line, width, paint):
+    """Right-align the longest credit that fits after the key hints."""
+    room = width - len(ANSI.sub("", line)) - 3
+    text = next((c for c in CREDITS if len(c) <= room), "")
+    return pad(line, width - len(text)) + paint(text, DIM) if text else line
+
+
 def footer(width, search, preset, paint):
     out = []
     if search is not None:
@@ -169,7 +179,7 @@ def footer(width, search, preset, paint):
             ("r", "Refresh"),
             ("q", "Quit"),
         ]
-    return [*out, keys(hints, width, paint)]
+    return [*out, credit(keys(hints, width, paint), width, paint)]
 
 
 def render(

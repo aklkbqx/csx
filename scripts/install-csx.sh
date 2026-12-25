@@ -1,10 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || {
-    echo "Python 3.11 or newer is required." >&2
-    exit 1
-}
+python=$(sh scripts/python.sh)
 case "$(uname -sm)" in
     "Darwin arm64") cpu=arm64 ;;
     "Darwin x86_64") cpu=x64 ;;
@@ -28,7 +25,7 @@ if [ -e "$bin/csx" ] || [ -L "$bin/csx" ]; then
         *) echo "Refusing to overwrite unrelated $bin/csx" >&2; exit 1 ;;
     esac
 fi
-version=$(python3 -c 'from console import __version__; print(__version__)')
+version=$("$python" -c 'from console import __version__; print(__version__)')
 base=$(mktemp -d "$releases/$version.XXXXXX")
 mkdir -p "$base/console"
 install -m 755 csx "$base/"

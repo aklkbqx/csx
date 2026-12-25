@@ -3,6 +3,8 @@
 import re
 import unicodedata
 
+from . import __version__
+
 INK = "1;38;5;183"
 DIM = "38;5;247"
 LINE = "38;5;240"
@@ -55,10 +57,18 @@ def highlight(text, paint):
 
 
 def header(title, note, width, paint):
-    left = "  ◆ CSX  "
-    note = note[: max(0, width - len(left) - 12)]
-    room = width - len(left) - len(note) - 2
-    return paint(left, INK) + fit(title, room) + "  " + paint(note, DIM)
+    left = "  ◆ CSX "
+    version = __version__ + "  " if width >= 48 else " "
+    used = len(left) + len(version)
+    note = note[: max(0, width - used - 12)]
+    room = width - used - len(note) - 2
+    return (
+        paint(left, INK)
+        + paint(version, DIM)
+        + fit(title, room)
+        + "  "
+        + paint(note, DIM)
+    )
 
 
 def box(title, lines, width, paint, note=""):

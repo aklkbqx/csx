@@ -1,3 +1,4 @@
+import re
 import threading
 import unittest
 from pathlib import Path
@@ -21,7 +22,9 @@ class RefreshTests(unittest.TestCase):
 
     def test_version_has_release_notes(self):
         changelog = Path(__file__).parent.parent / "CHANGELOG.md"
-        self.assertIn(f"\n## {__version__} - ", changelog.read_text())
+        version, dev, _ = __version__.partition("-dev")
+        date = "Unreleased\n" if dev else r"\d{4}-\d\d-\d\d\n"
+        self.assertRegex(changelog.read_text(), rf"\n## {re.escape(version)} - {date}")
 
     def test_opening_updates_without_a_key(self):
         fresh = threading.Event()
